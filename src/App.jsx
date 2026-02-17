@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const BEHAVIOURS = [
   "Changing and Improving","Communicating and Influencing","Delivering at Pace",
   "Developing Self and Others","Leadership","Making Effective Decisions",
   "Managing a Quality Service","Working Together","Seeing the Big Picture",
-  "Communicating and Influencing","Delivering Value for Money"
+  "Delivering Value for Money"
 ];
 
 const STRENGTHS = [
@@ -24,49 +24,83 @@ const NAV = [
   { id: "checklist", label: "Checklist", icon: "✅" },
 ];
 
-const inputCls = "w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-700 bg-white";
-const labelCls = "block text-sm font-semibold text-gray-700 mb-1";
+const inputCls = "w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-700 bg-white";
+const labelCls = "block text-sm font-semibold text-gray-700 mb-1.5";
 const sectionCls = "bg-white rounded-xl shadow-sm border border-gray-200 p-5 mb-4";
-const btnPrimary = "bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold px-4 py-2 rounded-md transition";
-const btnSecondary = "bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold px-4 py-2 rounded-md transition";
+const btnPrimary = "bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition shadow-sm";
+const btnSecondary = "bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-lg transition";
+
+// ── STORAGE HELPERS ───────────────────────────────────────────────────────────
+const saveToStorage = (key, data) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch (e) {
+    console.error("Failed to save:", e);
+  }
+};
+
+const loadFromStorage = (key, defaultValue) => {
+  try {
+    const item = localStorage.getItem(key);
+    return item ? JSON.parse(item) : defaultValue;
+  } catch (e) {
+    console.error("Failed to load:", e);
+    return defaultValue;
+  }
+};
+
+// ── COPY TO CLIPBOARD HELPER ──────────────────────────────────────────────────
+const copyToClipboard = (text) => {
+  navigator.clipboard.writeText(text).then(() => {
+    alert("Copied to clipboard!");
+  }).catch(err => {
+    console.error("Failed to copy:", err);
+  });
+};
 
 // ── HOME ──────────────────────────────────────────────────────────────────────
 function Home({ setTab, ctx }) {
   const tools = [
     { id: "cv", icon: "📄", title: "CV Builder", desc: "Build a Civil Service-ready CV with structured sections and evidence-based content." },
     { id: "personal", icon: "✍️", title: "Personal Statement", desc: "Write a compelling personal statement tailored to the job advert and Success Profiles." },
-    { id: "star", icon: "⭐", title: "Behaviour (STAR)", desc: "Craft strong STAR-format answers for all 9 Civil Service Behaviours." },
+    { id: "star", icon: "⭐", title: "Behaviour (STAR)", desc: "Craft strong STAR-format answers for all Civil Service Behaviours." },
     { id: "strengths", icon: "💪", title: "Strengths", desc: "Identify and articulate your strengths in line with the Civil Service framework." },
     { id: "checklist", icon: "✅", title: "Application Checklist", desc: "Track your progress and make sure nothing is missed before you submit." },
   ];
   return (
     <div>
-      <div className="bg-gradient-to-r from-blue-900 to-blue-700 rounded-xl p-6 mb-6 text-white">
+      <div className="bg-gradient-to-r from-blue-900 to-blue-700 rounded-xl p-6 mb-6 text-white shadow-lg">
         <h1 className="text-2xl font-bold mb-1">UK Civil Service Application Helper</h1>
         <p className="text-blue-100 text-sm">Your all-in-one toolkit for Success Profiles, Behaviours, CVs and more.</p>
-        {ctx.role && <p className="mt-2 text-sm bg-blue-800 inline-block px-3 py-1 rounded-full">📌 Role: {ctx.role} {ctx.grade && `· ${ctx.grade}`}</p>}
+        {ctx.role && <p className="mt-3 text-sm bg-blue-800 inline-block px-3 py-1.5 rounded-full">📌 Role: {ctx.role} {ctx.grade && `· ${ctx.grade}`}</p>}
       </div>
       {!ctx.role && (
         <div className={sectionCls}>
           <p className="text-sm font-semibold text-gray-700 mb-3">Set your target role (optional — carries across all tools)</p>
-          <div className="flex gap-2 flex-wrap">
-            <input className={inputCls + " flex-1 min-w-40"} placeholder="e.g. Policy Adviser, Data Analyst…" value={ctx.role} onChange={e => ctx.setRole(e.target.value)} />
-            <select className={inputCls + " w-32"} value={ctx.grade} onChange={e => ctx.setGrade(e.target.value)}>
+          <div className="flex gap-2 flex-col sm:flex-row">
+            <input className={inputCls + " flex-1"} placeholder="e.g. Policy Adviser, Data Analyst…" value={ctx.role} onChange={e => ctx.setRole(e.target.value)} />
+            <select className={inputCls + " sm:w-40"} value={ctx.grade} onChange={e => ctx.setGrade(e.target.value)}>
               <option value="">Grade</option>
               {GRADES.map(g => <option key={g}>{g}</option>)}
             </select>
           </div>
         </div>
       )}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {tools.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className="text-left bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md hover:border-blue-400 transition group">
-            <div className="text-2xl mb-2">{t.icon}</div>
+            <div className="text-3xl mb-2">{t.icon}</div>
             <div className="font-semibold text-gray-800 group-hover:text-blue-800 mb-1">{t.title}</div>
-            <div className="text-xs text-gray-500">{t.desc}</div>
+            <div className="text-xs text-gray-500 leading-relaxed">{t.desc}</div>
           </button>
         ))}
+      </div>
+      <div className="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+        <p className="text-xs text-green-800 flex items-center gap-2">
+          <span className="text-lg">💾</span>
+          <span><strong>Auto-save enabled:</strong> Your progress is automatically saved to your browser.</span>
+        </p>
       </div>
     </div>
   );
@@ -74,16 +108,74 @@ function Home({ setTab, ctx }) {
 
 // ── CV BUILDER ────────────────────────────────────────────────────────────────
 function CVBuilder({ ctx }) {
-  const [cv, setCv] = useState({ name:"", email:"", phone:"", location:"", profile:"", experience:[{title:"",org:"",dates:"",bullets:""}], education:[{qual:"",inst:"",year:""}], skills:"" });
+  const [cv, setCv] = useState(() => loadFromStorage("cv", { 
+    name:"", email:"", phone:"", location:"", profile:"", 
+    experience:[{title:"",org:"",dates:"",bullets:""}], 
+    education:[{qual:"",inst:"",year:""}], 
+    skills:"" 
+  }));
   const [preview, setPreview] = useState(false);
+
+  useEffect(() => { saveToStorage("cv", cv); }, [cv]);
+
   const set = (k, v) => setCv(p => ({ ...p, [k]: v }));
   const setExp = (i, k, v) => setCv(p => { const e=[...p.experience]; e[i]={...e[i],[k]:v}; return {...p,experience:e}; });
   const setEdu = (i, k, v) => setCv(p => { const e=[...p.education]; e[i]={...e[i],[k]:v}; return {...p,education:e}; });
 
+  const generateCVText = () => {
+    let text = `${cv.name || "YOUR NAME"}\n`;
+    text += `${[cv.email, cv.phone, cv.location].filter(Boolean).join(" · ")}\n\n`;
+    
+    if (cv.profile) {
+      text += `PROFILE\n${cv.profile}\n\n`;
+    }
+    
+    if (cv.experience.some(e => e.title)) {
+      text += `EXPERIENCE\n`;
+      cv.experience.filter(e=>e.title).forEach(e => {
+        text += `\n${e.title} — ${e.org}\n`;
+        text += `${e.dates}\n`;
+        e.bullets.split("\n").filter(Boolean).forEach(b => {
+          text += `• ${b}\n`;
+        });
+      });
+      text += '\n';
+    }
+    
+    if (cv.education.some(e=>e.qual)) {
+      text += `EDUCATION\n`;
+      cv.education.filter(e=>e.qual).forEach(e => {
+        text += `${e.qual} — ${e.inst} (${e.year})\n`;
+      });
+      text += '\n';
+    }
+    
+    if (cv.skills) {
+      text += `SKILLS\n${cv.skills}\n`;
+    }
+    
+    return text;
+  };
+
+  const downloadCV = () => {
+    const text = generateCVText();
+    const blob = new Blob([text], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cv.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (preview) return (
     <div>
-      <button onClick={() => setPreview(false)} className={btnSecondary + " mb-4"}>← Back to Edit</button>
-      <div className="bg-white border border-gray-200 rounded-xl p-8 font-serif text-sm leading-relaxed">
+      <div className="flex gap-2 mb-4 flex-wrap">
+        <button onClick={() => setPreview(false)} className={btnSecondary}>← Back to Edit</button>
+        <button onClick={downloadCV} className={btnPrimary}>📥 Download as Text</button>
+        <button onClick={() => copyToClipboard(generateCVText())} className={btnSecondary}>📋 Copy to Clipboard</button>
+      </div>
+      <div className="bg-white border border-gray-200 rounded-xl p-8 font-serif text-sm leading-relaxed shadow-md">
         <h1 className="text-xl font-bold text-blue-900">{cv.name || "Your Name"}</h1>
         <p className="text-gray-500 text-xs mb-4">{[cv.email, cv.phone, cv.location].filter(Boolean).join(" · ")}</p>
         {cv.profile && <><h2 className="font-bold text-blue-800 uppercase text-xs tracking-widest mb-1">Profile</h2><p className="mb-4 text-gray-700">{cv.profile}</p></>}
@@ -167,7 +259,12 @@ function CVBuilder({ ctx }) {
 // ── PERSONAL STATEMENT ────────────────────────────────────────────────────────
 function PersonalStatement({ ctx }) {
   const [step, setStep] = useState(0);
-  const [data, setData] = useState({ role: ctx.role||"", grade: ctx.grade||"", jd:"", experience:"", motivation:"", behaviours:"", output:"" });
+  const [data, setData] = useState(() => loadFromStorage("personal", { 
+    role: ctx.role||"", grade: ctx.grade||"", jd:"", experience:"", motivation:"", behaviours:"", output:"" 
+  }));
+
+  useEffect(() => { saveToStorage("personal", data); }, [data]);
+
   const set = (k,v) => setData(p=>({...p,[k]:v}));
 
   const build = () => {
@@ -180,9 +277,23 @@ function PersonalStatement({ ctx }) {
     setStep(2);
   };
 
+  const downloadPS = () => {
+    const blob = new Blob([data.output], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'personal-statement.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (step === 2) return (
     <div>
-      <button onClick={() => setStep(1)} className={btnSecondary + " mb-4"}>← Back to Edit</button>
+      <div className="flex gap-2 mb-4 flex-wrap">
+        <button onClick={() => setStep(1)} className={btnSecondary}>← Back to Edit</button>
+        <button onClick={downloadPS} className={btnPrimary}>📥 Download as Text</button>
+        <button onClick={() => copyToClipboard(data.output)} className={btnSecondary}>📋 Copy to Clipboard</button>
+      </div>
       <h2 className="text-lg font-bold text-gray-800 mb-3">✍️ Your Personal Statement</h2>
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 text-xs text-blue-800">💡 Review and refine this draft. Aim for 500–750 words in your final version.</div>
       <textarea className={inputCls + " font-mono text-xs"} rows={20} value={data.output} onChange={e=>set("output",e.target.value)} />
@@ -234,8 +345,11 @@ function PersonalStatement({ ctx }) {
 // ── STAR BUILDER ──────────────────────────────────────────────────────────────
 function StarBuilder() {
   const [behaviour, setBehaviour] = useState("");
-  const [star, setStar] = useState({ s:"", t:"", a:"", r:"" });
+  const [star, setStar] = useState(() => loadFromStorage("star", { s:"", t:"", a:"", r:"" }));
   const [output, setOutput] = useState("");
+  
+  useEffect(() => { saveToStorage("star", star); }, [star]);
+
   const set = (k,v) => setStar(p=>({...p,[k]:v}));
 
   const build = () => {
@@ -245,6 +359,16 @@ function StarBuilder() {
       `ACTION\n${star.a||"[What did YOU do? Use 'I' not 'we']"}\n\n` +
       `RESULT\n${star.r||"[What was the outcome? Quantify if possible]"}`;
     setOutput(txt);
+  };
+
+  const downloadSTAR = () => {
+    const blob = new Blob([output], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `star-${behaviour.toLowerCase().replace(/\s+/g, "-")}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -273,7 +397,13 @@ function StarBuilder() {
       </div>
       {output && (
         <div className={sectionCls}>
-          <p className={labelCls}>Your STAR Answer</p>
+          <div className="flex justify-between items-center mb-3 flex-wrap gap-2">
+            <p className={labelCls + " mb-0"}>Your STAR Answer</p>
+            <div className="flex gap-2">
+              <button onClick={downloadSTAR} className={btnSecondary}>📥 Download</button>
+              <button onClick={() => copyToClipboard(output)} className={btnSecondary}>📋 Copy</button>
+            </div>
+          </div>
           <textarea className={inputCls + " font-mono text-xs"} rows={14} value={output} onChange={e=>setOutput(e.target.value)} />
         </div>
       )}
@@ -283,9 +413,33 @@ function StarBuilder() {
 
 // ── STRENGTHS ─────────────────────────────────────────────────────────────────
 function Strengths() {
-  const [selected, setSelected] = useState([]);
-  const [examples, setExamples] = useState({});
+  const [selected, setSelected] = useState(() => loadFromStorage("strengths-selected", []));
+  const [examples, setExamples] = useState(() => loadFromStorage("strengths-examples", {}));
+
+  useEffect(() => { saveToStorage("strengths-selected", selected); }, [selected]);
+  useEffect(() => { saveToStorage("strengths-examples", examples); }, [examples]);
+
   const toggle = s => setSelected(p => p.includes(s) ? p.filter(x=>x!==s) : [...p, s]);
+
+  const generateStrengthsText = () => {
+    let text = "MY STRENGTHS\n\n";
+    selected.forEach(s => {
+      text += `• ${s}\n`;
+      text += `  ${examples[s] || "No example provided"}\n\n`;
+    });
+    return text;
+  };
+
+  const downloadStrengths = () => {
+    const text = generateStrengthsText();
+    const blob = new Blob([text], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'strengths.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div>
@@ -298,7 +452,7 @@ function Strengths() {
         <div className="flex flex-wrap gap-2 mb-4">
           {STRENGTHS.map(s => (
             <button key={s} onClick={() => toggle(s)}
-              className={`px-3 py-1 rounded-full text-sm border transition ${selected.includes(s) ? "bg-blue-800 text-white border-blue-800" : "bg-white text-gray-600 border-gray-300 hover:border-blue-400"}`}>
+              className={`px-3 py-1.5 rounded-full text-sm border transition ${selected.includes(s) ? "bg-blue-800 text-white border-blue-800" : "bg-white text-gray-600 border-gray-300 hover:border-blue-400"}`}>
               {s}
             </button>
           ))}
@@ -320,7 +474,13 @@ function Strengths() {
       )}
       {selected.length > 0 && (
         <div className={sectionCls}>
-          <p className={labelCls}>Your Strengths Summary</p>
+          <div className="flex justify-between items-center mb-3 flex-wrap gap-2">
+            <p className={labelCls + " mb-0"}>Your Strengths Summary</p>
+            <div className="flex gap-2">
+              <button onClick={downloadStrengths} className={btnSecondary}>📥 Download</button>
+              <button onClick={() => copyToClipboard(generateStrengthsText())} className={btnSecondary}>📋 Copy</button>
+            </div>
+          </div>
           <div className="text-sm text-gray-700 space-y-3">
             {selected.map(s => (
               <div key={s} className="border-l-4 border-blue-700 pl-3">
@@ -345,7 +505,10 @@ const CHECKS = [
 ];
 
 function Checklist() {
-  const [checked, setChecked] = useState({});
+  const [checked, setChecked] = useState(() => loadFromStorage("checklist", {}));
+
+  useEffect(() => { saveToStorage("checklist", checked); }, [checked]);
+
   const toggle = k => setChecked(p => ({ ...p, [k]: !p[k] }));
   const total = CHECKS.reduce((a,c) => a + c.items.length, 0);
   const done = Object.values(checked).filter(Boolean).length;
@@ -391,42 +554,46 @@ function Checklist() {
 // ── APP ───────────────────────────────────────────────────────────────────────
 export default function App() {
   const [tab, setTab] = useState("home");
-  const [role, setRole] = useState("");
-  const [grade, setGrade] = useState("");
+  const [role, setRole] = useState(() => loadFromStorage("role", ""));
+  const [grade, setGrade] = useState(() => loadFromStorage("grade", ""));
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => { saveToStorage("role", role); }, [role]);
+  useEffect(() => { saveToStorage("grade", grade); }, [grade]);
+
   const ctx = { role, setRole, grade, setGrade };
 
   const panels = { home: <Home setTab={setTab} ctx={ctx} />, cv: <CVBuilder ctx={ctx} />, personal: <PersonalStatement ctx={ctx} />, star: <StarBuilder />, strengths: <Strengths />, checklist: <Checklist /> };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 flex flex-col md:flex-row">
       {/* Sidebar */}
-      <div className="hidden md:flex flex-col w-52 bg-blue-900 min-h-screen p-4">
+      <div className="hidden md:flex flex-col w-56 bg-blue-900 min-h-screen p-4 shadow-xl">
         <div className="text-white font-bold text-sm mb-6 mt-2 leading-tight">Civil Service<br/><span className="text-blue-300 font-normal">Application Helper</span></div>
         {NAV.map(n => (
           <button key={n.id} onClick={() => setTab(n.id)}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm mb-1 transition text-left ${tab===n.id ? "bg-white text-blue-900 font-semibold" : "text-blue-100 hover:bg-blue-800"}`}>
+            className={`flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm mb-1 transition text-left ${tab===n.id ? "bg-white text-blue-900 font-semibold shadow-sm" : "text-blue-100 hover:bg-blue-800"}`}>
             <span>{n.icon}</span>{n.label}
           </button>
         ))}
       </div>
       {/* Mobile nav */}
-      <div className="md:hidden bg-blue-900 p-3 flex justify-between items-center">
+      <div className="md:hidden bg-blue-900 p-3 flex justify-between items-center shadow-md">
         <span className="text-white font-bold text-sm">CS Application Helper</span>
-        <button onClick={() => setMenuOpen(p=>!p)} className="text-white text-lg">☰</button>
+        <button onClick={() => setMenuOpen(p=>!p)} className="text-white text-xl px-2">☰</button>
       </div>
       {menuOpen && (
-        <div className="md:hidden bg-blue-800 flex flex-col px-4 py-2">
+        <div className="md:hidden bg-blue-800 flex flex-col px-4 py-2 shadow-lg">
           {NAV.map(n => (
             <button key={n.id} onClick={() => { setTab(n.id); setMenuOpen(false); }}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm mb-1 text-left ${tab===n.id ? "bg-white text-blue-900 font-semibold" : "text-blue-100"}`}>
+              className={`flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm mb-1 text-left ${tab===n.id ? "bg-white text-blue-900 font-semibold" : "text-blue-100"}`}>
               {n.icon} {n.label}
             </button>
           ))}
         </div>
       )}
       {/* Main content */}
-      <div className="flex-1 p-4 md:p-8 max-w-3xl mx-auto w-full">
+      <div className="flex-1 p-4 md:p-8 max-w-4xl mx-auto w-full">
         {panels[tab]}
       </div>
     </div>
