@@ -27,7 +27,7 @@ const NAV = [
 const inputCls = "w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-700 bg-white";
 const labelCls = "block text-sm font-semibold text-gray-700 mb-1.5";
 const sectionCls = "bg-white rounded-xl shadow-sm border border-gray-200 p-5 mb-4";
-const btnPrimary = "bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition shadow-sm";
+const btnPrimary = "bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed";
 const btnSecondary = "bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-lg transition";
 
 // ── STORAGE HELPERS ───────────────────────────────────────────────────────────
@@ -56,6 +56,30 @@ const copyToClipboard = (text) => {
   }).catch(err => {
     console.error("Failed to copy:", err);
   });
+};
+
+// ── AI GENERATION HELPER ──────────────────────────────────────────────────────
+const generateWithAI = async (prompt) => {
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: prompt }],
+      })
+    });
+
+    const data = await response.json();
+    const textContent = data.content.find(item => item.type === "text");
+    return textContent ? textContent.text : "Generation failed. Please try again.";
+  } catch (error) {
+    console.error("AI generation error:", error);
+    return "Failed to generate content. Please check your connection and try again.";
+  }
 };
 
 // ── HOME ──────────────────────────────────────────────────────────────────────
@@ -100,6 +124,12 @@ function Home({ setTab, ctx }) {
         <p className="text-xs text-green-800 flex items-center gap-2">
           <span className="text-lg">💾</span>
           <span><strong>Auto-save enabled:</strong> Your progress is automatically saved to your browser.</span>
+        </p>
+      </div>
+      <div className="mt-4 p-4 bg-purple-50 border border-purple-200 rounded-lg">
+        <p className="text-xs text-purple-800 flex items-center gap-2">
+          <span className="text-lg">✨</span>
+          <span><strong>AI-powered generation:</strong> Personal statements and STAR answers use Claude AI for professional, tailored content.</span>
         </p>
       </div>
     </div>
@@ -262,18 +292,41 @@ function PersonalStatement({ ctx }) {
   const [data, setData] = useState(() => loadFromStorage("personal", { 
     role: ctx.role||"", grade: ctx.grade||"", jd:"", experience:"", motivation:"", behaviours:"", output:"" 
   }));
+  const [generating, setGenerating] = useState(false);
 
   useEffect(() => { saveToStorage("personal", data); }, [data]);
 
   const set = (k,v) => setData(p=>({...p,[k]:v}));
 
-  const build = () => {
-    const ps = `PERSONAL STATEMENT${data.role ? ` — ${data.role}` : ""}${data.grade ? ` (${data.grade})` : ""}\n\n` +
-      `WHY I AM APPLYING\n${data.motivation || "[Your motivation here]"}\n\n` +
-      `RELEVANT EXPERIENCE\n${data.experience || "[Your experience here]"}\n\n` +
-      `KEY BEHAVIOURS & SKILLS\n${data.behaviours || "[Your behaviours and skills here]"}\n\n` +
-      `COMMITMENT TO CIVIL SERVICE VALUES\nI am committed to upholding the Civil Service values of integrity, honesty, objectivity and impartiality in all aspects of my work.`;
-    set("output", ps);
+  const build = async () => {
+    setGenerating(true);
+    
+    const prompt = `You are an expert at writing UK Civil Service job applications. Write a professional personal statement for a ${data.role || "Civil Service"} position${data.grade ? ` at ${data.grade} grade` : ""}.
+
+Job Requirements:
+${data.jd || "Not provided"}
+
+Candidate's Motivation:
+${data.motivation || "Not provided"}
+
+Candidate's Relevant Experience:
+${data.experience || "Not provided"}
+
+Key Behaviours & Skills:
+${data.behaviours || "Not provided"}
+
+Write a compelling 500-750 word personal statement that:
+1. Opens with a strong introduction explaining why they're applying
+2. Demonstrates how their experience matches the job requirements
+3. Highlights relevant Civil Service Behaviours with specific examples
+4. Shows understanding of the department's objectives
+5. Ends with commitment to Civil Service values (integrity, honesty, objectivity, impartiality)
+
+Use a professional tone, be specific with examples, and ensure it's tailored to this exact role. Write in first person.`;
+
+    const generated = await generateWithAI(prompt);
+    set("output", generated);
+    setGenerating(false);
     setStep(2);
   };
 
@@ -295,7 +348,7 @@ function PersonalStatement({ ctx }) {
         <button onClick={() => copyToClipboard(data.output)} className={btnSecondary}>📋 Copy to Clipboard</button>
       </div>
       <h2 className="text-lg font-bold text-gray-800 mb-3">✍️ Your Personal Statement</h2>
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 text-xs text-blue-800">💡 Review and refine this draft. Aim for 500–750 words in your final version.</div>
+      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 text-xs text-blue-800">💡 Review and refine this AI-generated draft. Personalize it further and ensure it sounds like you.</div>
       <textarea className={inputCls + " font-mono text-xs"} rows={20} value={data.output} onChange={e=>set("output",e.target.value)} />
     </div>
   );
@@ -334,7 +387,9 @@ function PersonalStatement({ ctx }) {
           </div>
           <div className="flex gap-2">
             <button className={btnSecondary} onClick={() => setStep(0)}>← Back</button>
-            <button className={btnPrimary} onClick={build}>Generate Statement →</button>
+            <button className={btnPrimary} onClick={build} disabled={generating}>
+              {generating ? "✨ Generating with AI..." : "Generate Statement →"}
+            </button>
           </div>
         </div>
       )}
@@ -347,18 +402,36 @@ function StarBuilder() {
   const [behaviour, setBehaviour] = useState("");
   const [star, setStar] = useState(() => loadFromStorage("star", { s:"", t:"", a:"", r:"" }));
   const [output, setOutput] = useState("");
+  const [generating, setGenerating] = useState(false);
   
   useEffect(() => { saveToStorage("star", star); }, [star]);
 
   const set = (k,v) => setStar(p=>({...p,[k]:v}));
 
-  const build = () => {
-    const txt = `BEHAVIOUR: ${behaviour}\n\n` +
-      `SITUATION\n${star.s||"[Describe the situation and context]"}\n\n` +
-      `TASK\n${star.t||"[What was your specific responsibility?]"}\n\n` +
-      `ACTION\n${star.a||"[What did YOU do? Use 'I' not 'we']"}\n\n` +
-      `RESULT\n${star.r||"[What was the outcome? Quantify if possible]"}`;
-    setOutput(txt);
+  const build = async () => {
+    setGenerating(true);
+    
+    const prompt = `You are an expert at writing UK Civil Service STAR (Situation, Task, Action, Result) behaviour answers.
+
+Behaviour: ${behaviour}
+
+Candidate's Notes:
+Situation: ${star.s}
+Task: ${star.t}
+Action: ${star.a}
+Result: ${star.r}
+
+Write a professional 250-350 word STAR answer that:
+1. Sets the scene clearly and concisely (Situation)
+2. Defines the specific challenge/responsibility (Task)
+3. Details the candidate's individual actions - use "I" not "we", list 3-5 specific steps (Action)
+4. Shows measurable outcomes and impact (Result)
+
+Ensure it demonstrates the "${behaviour}" behaviour effectively. Use first person ("I") throughout. Be specific with examples and quantify results where possible.`;
+
+    const generated = await generateWithAI(prompt);
+    setOutput(generated);
+    setGenerating(false);
   };
 
   const downloadSTAR = () => {
@@ -393,7 +466,9 @@ function StarBuilder() {
             <textarea className={inputCls} rows={3} value={star[k]} onChange={e=>set(k,e.target.value)} />
           </div>
         ))}
-        <button className={btnPrimary} onClick={build}>Build Answer →</button>
+        <button className={btnPrimary} onClick={build} disabled={generating || !behaviour}>
+          {generating ? "✨ Generating with AI..." : "Generate STAR Answer →"}
+        </button>
       </div>
       {output && (
         <div className={sectionCls}>
@@ -403,6 +478,9 @@ function StarBuilder() {
               <button onClick={downloadSTAR} className={btnSecondary}>📥 Download</button>
               <button onClick={() => copyToClipboard(output)} className={btnSecondary}>📋 Copy</button>
             </div>
+          </div>
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3 text-xs text-blue-800">
+            💡 This is an AI-generated draft. Review it carefully and personalize it to sound authentic to you.
           </div>
           <textarea className={inputCls + " font-mono text-xs"} rows={14} value={output} onChange={e=>setOutput(e.target.value)} />
         </div>
